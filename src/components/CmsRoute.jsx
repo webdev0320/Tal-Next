@@ -1,22 +1,12 @@
 import { notFound } from 'next/navigation';
 
-import CmsPageContent from '../../components/CmsPageContent';
-import { SITE } from '../../lib/seo';
-import { getPageByPath, getPagePaths, pathFromSlug } from '../../lib/pages';
-import { getGlobalSeo, resolveRobots } from '../../lib/seo-settings';
+import CmsPageContent from './CmsPageContent';
+import { SITE } from '../lib/seo';
+import { getPageByPath } from '../lib/pages';
+import { getGlobalSeo, resolveRobots } from '../lib/seo-settings';
 
-
-// Static export: every published CMS page is generated at build time.
-export const dynamicParams = false;
-
-export async function generateStaticParams() {
-  const paths = await getPagePaths();
-  return paths.map((path) => ({ slug: path === '/' ? [] : path.split('/').filter(Boolean) }));
-}
-
-export async function generateMetadata({ params }) {
-  const { slug } = await params;
-  const path = pathFromSlug(slug);
+/** Metadata for a CMS page, shared by the homepage and the catch-all route. */
+export async function generateCmsMetadata(path) {
   const page = await getPageByPath(path);
 
   if (!page) {
@@ -51,9 +41,8 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function Page({ params }) {
-  const { slug } = await params;
-  const path = pathFromSlug(slug);
+/** Renders a published CMS page, or triggers the 404 page if it was deleted. */
+export default async function CmsRoute({ path }) {
   const page = await getPageByPath(path);
 
   if (!page) {

@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build --webpack && node scripts/copy-api.mjs && node scripts/publish-seo-files.mjs",
+    "build": "node scripts/clean-out.mjs && next build --webpack && node scripts/copy-api.mjs && node scripts/publish-seo-files.mjs && node scripts/publish-redirects.mjs",
     "start": "next start",
     "lint": "next lint",
     "blog:sync": "node scripts/export-blog-posts.mjs",

@@ -35,8 +35,12 @@ export default async function RootLayout({ children }) {
   return (
     <html lang={seoSettings.site?.language || 'en-GB'} className={`${inter.variable} ${outfit.variable}`}>
       <head>
-        {/* Fallback: send www visitors to the non-www site (server 301 in .htaccess is the primary fix) */}
-        <script dangerouslySetInnerHTML={{ __html: "if(location.hostname==='www.taxaccolega.co.uk'){location.replace('https://taxaccolega.co.uk'+location.pathname+location.search+location.hash)}" }} />
+        {/*
+          The www -> non-www redirect is handled by a server-side 301 in
+          public/.htaccess. Do not add an inline <script> here: React 19 warns
+          ("Encountered a script tag while rendering React component") and never
+          executes scripts rendered on the client.
+        */}
         <Analytics verification={seoSettings.verification} analytics={seoSettings.analytics} />
       </head>
       <body className="antialiased">

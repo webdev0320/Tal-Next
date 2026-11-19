@@ -6,23 +6,61 @@
  *   /page-sitemap.xml, /post-sitemap.xml, /category-sitemap.xml (if enabled)
  *   /robots.txt
  *
+ * The admin is the source of truth: deleted/draft pages are excluded there, so
+ * a rebuild removes them from the sitemap too.
+ *
  * Sitemap disabled in the admin (index returns 404) -> no sitemap files are
  * published. On CI (CI=true) any other failure fails the build, so stale SEO
  * files are never deployed; locally it only warns and keeps public/ copies.
  */
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(__dirname, '..', 'out');
+const ROOT = path.join(__dirname, '..');
+const OUT = path.join(ROOT, 'out');
+
+/**
+ * `next build` loads .env.production itself, but this separate Node process
+ * does not. Without this, ADMIN_API_URL fell back to 127.0.0.1:8000 during CI,
+ * the request failed, and the old public/ sitemap/robots.txt were deployed
+ * (still listing deleted pages).
+ */
+function loadEnvFile(file) {
+  if (!existsSync(file)) return;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (!match) continue;
+    const [, key, raw] = match;
+    if (process.env[key] !== undefined) continue;
+    let value = raw.trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  }
+}
+
+for (const file of ['.env.production.local', '.env.local', '.env.production', '.env']) {
+  loadEnvFile(path.join(ROOT, file));
+}
 
 // ADMIN_API_URL is ".../api"; the sitemap routes live one level up.
 const API = (process.env.ADMIN_API_URL || 'http://127.0.0.1:8000/api').replace(/\/+$/, '');
 const ADMIN_BASE = API.replace(/\/api$/, '');
 
 async function get(url) {
-  const res = await fetch(url, { headers: { Accept: 'application/xml, text/plain' }, signal: AbortSignal.timeout(60000) });
+  // Cache-bust the CDN/proxy so a build always sees the current CMS state.
+  const separator = url.includes('?') ? '&' : '?';
+  const res = await fetch(`${url}${separator}_=${Date.now()}`, {
+    headers: { Accept: 'application/xml, text/plain' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(60000),
+  });
   return { status: res.status, body: res.ok ? await res.text() : '' };
 }
 
@@ -71,6 +109,11 @@ async function main() {
 
 main().catch((err) => {
   console.error(`[seo] error: ${err.message}`);
-  // Skip SEO file generation if admin API is unavailable; static site builds fine without it
+  if (process.env.CI) {
+    // Never publish a sitemap that still lists deleted pages.
+    console.error('[seo] failing the build so stale sitemap/robots.txt are not deployed');
+    process.exitCode = 1;
+    return;
+  }
   console.warn('[seo] skipping sitemap/robots generation; keep existing public/ files');
 });
