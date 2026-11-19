@@ -60,7 +60,11 @@ async function fetchJson(pathname) {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       const res = await fetch(url, {
-        cache: 'no-store',
+        // Must be cacheable: 'no-store' marks the route dynamic, which the static
+      // export (dynamic = "error") rejects. Safe: the ?_ = Date.now() cache-bust
+      // param below makes the URL unique, so Next's data cache never reuses a
+      // stale proxied/CDN-cached response.
+      cache: 'force-cache',
         headers: { Accept: 'application/json' },
         // Be kind to the fallback: never let a hung backend hold a request forever.
         signal: AbortSignal.timeout(30000),

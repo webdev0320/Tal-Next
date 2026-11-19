@@ -19,7 +19,11 @@ export async function getRedirects() {
   let rows = [];
   try {
     const res = await fetch(`${ADMIN_API_URL}/redirects?_=${Date.now()}`, {
-      cache: 'no-store',
+      // Must be cacheable: 'no-store' marks the route dynamic, which the static
+      // export (dynamic = "error") rejects. Safe: the ?_ = Date.now() cache-bust
+      // param makes the URL unique, so Next's data cache never reuses a stale
+      // proxied/CDN-cached response.
+      cache: 'force-cache',
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(30000),
     });
