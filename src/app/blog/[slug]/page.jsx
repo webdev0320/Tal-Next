@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import CmsInteractions from '../../../components/CmsInteractions';
 import ContactSection from '../../../components/ContactSection';
 import { getPost, getPosts } from '../../../lib/cms';
 import { buildPostMetadata } from '../../../lib/seo-settings';
@@ -54,6 +55,7 @@ export default async function Page({ params }) {
 
       <main className="container py-5">
         <article className="card border-0 shadow-sm p-4 p-md-5">
+          <CmsInteractions />
           <div className="blog-content" dangerouslySetInnerHTML={{ __html: post.content }} />
         </article>
 

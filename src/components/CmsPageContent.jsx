@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 
+import CmsInteractions from './CmsInteractions';
 import ContactForm from './ContactForm';
 import ContactSection from './ContactSection';
 import Partners from './Partners';
@@ -25,6 +26,7 @@ export default function CmsPageContent({ html }) {
 
   return (
     <div className="cms-page-content">
+      <CmsInteractions />
       {parts.map((part, index) => {
         const match = part.match(SHORTCODE_EXACT);
         const widget = match ? shortcodes[match[1]] : null;

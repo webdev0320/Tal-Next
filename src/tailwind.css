@@ -770,3 +770,20 @@ html {
     transform: none !important;
   }
 }
+
+
+/* ─── Accordions in CMS HTML (toggled by CmsInteractions.jsx) ─── */
+/* Show Bootstrap's chevron when the markup has no custom .accordion-arrow. */
+.cms-page-content .accordion-button:not(:has(.accordion-arrow))::after,
+.blog-content .accordion-button:not(:has(.accordion-arrow))::after {
+  display: block !important;
+}
+.cms-page-content .accordion-button,
+.blog-content .accordion-button {
+  cursor: pointer;
+}
+/* Tailwind also has a `collapse` utility (visibility: collapse) that clashes
+   with Bootstrap's .collapse: an opened panel took space but showed no text. */
+.collapse.show {
+  visibility: visible;
+}
