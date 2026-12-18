@@ -206,35 +206,8 @@ const menuData = {
   },
 };
 
-/**
- * Industries dropdown. When the "Who We Assist" item has children in the admin
- * Menu Manager, those links are shown (their URLs follow page permalinks).
- * Otherwise the built-in categorised layout below is used.
- */
-const IndustriesMegaMenu = ({ items = [] }) => {
+const IndustriesMegaMenu = () => {
   const [activeCategory, setActiveCategory] = useState('Technology Accountants');
-
-  if (items && items.length > 0) {
-    return (
-      <div className="absolute top-full left-1/2 -translate-x-1/2 w-72 z-50">
-        <div className="menu-enter bg-white border border-slate-100 rounded-xl shadow-xl p-2">
-          <ul className="list-none m-0 p-0">
-            {items.map((child) => (
-              <li key={child.id ?? child.url}>
-                <Link
-                  href={child.url}
-                  className="block px-4 py-2 rounded-lg text-sm text-slate-600 no-underline hover:bg-orange-50 hover:text-[#d2601a] transition-colors"
-                >
-                  {child.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    );
-  }
-
   const active = menuData[activeCategory];
 
   return (
