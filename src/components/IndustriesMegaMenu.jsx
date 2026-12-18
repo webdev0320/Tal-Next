@@ -236,7 +236,12 @@ export function buildIndustryGroups(children) {
   if (!children || children.length === 0) return menuData;
 
   const groups = {};
+  const seen = new Set();
   children.forEach((child) => {
+    // Skip duplicate admin entries (same URL and title) so a link shows once.
+    const dupKey = normaliseUrl(child.url) + '|' + String(child.title).trim().toLowerCase();
+    if (seen.has(dupKey)) return;
+    seen.add(dupKey);
     const hit = builtInIndex.get(normaliseUrl(child.url));
     const category = hit ? hit.category : 'More Accountants';
     if (!groups[category]) {
@@ -321,9 +326,9 @@ const IndustriesMegaMenu = ({ items = [] }) => {
         <div className="p-5 grid grid-cols-2 gap-x-4 gap-y-1">
           {active.sections.map((section, index) => (
             <React.Fragment key={index}>
-              {section.items.map((item) => (
+              {section.items.map((item, itemIndex) => (
                 <Link
-                  key={item.label}
+                  key={`${item.to}-${itemIndex}`}
                   href={item.to}
                   className="group flex items-center gap-3 p-2.5 rounded-lg hover:bg-slate-50 no-underline transition-all duration-200 ease-in-out"
                 >
