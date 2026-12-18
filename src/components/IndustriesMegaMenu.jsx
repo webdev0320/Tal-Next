@@ -1,6 +1,7 @@
 "use client";
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React, { useMemo } from 'react';
+import MegaMenuPanel from './MegaMenuPanel';
+import { buildMenuGroups } from '../lib/menuGroups';
 import {
   Cpu, Building2, ShoppingBag, HardHat, Car, Stethoscope, Truck,
   UtensilsCrossed, HeartHandshake, Briefcase, User, Megaphone,
@@ -206,147 +207,9 @@ const menuData = {
   },
 };
 
-const normaliseUrl = (url) =>
-  String(url || '')
-    .replace(/^https?:\/\/[^/]+/i, '')
-    .replace(/[?#].*$/, '')
-    .replace(/\/+$/, '')
-    .toLowerCase();
-
-/** Built-in items by URL, so admin entries keep their icon, description and category. */
-const builtInIndex = (() => {
-  const index = new Map();
-  Object.entries(menuData).forEach(([category, cat]) => {
-    cat.sections.forEach((section) =>
-      section.items.forEach((item) => {
-        const key = normaliseUrl(item.to);
-        if (!index.has(key)) index.set(key, { category, item });
-      })
-    );
-  });
-  return index;
-})();
-
-/**
- * Groups the admin "Who We Assist" children into the mega-menu categories.
- * Admin titles and URLs are used as saved. Unknown URLs go under "More Accountants".
- * With no children, the built-in menu is returned unchanged.
- */
-export function buildIndustryGroups(children) {
-  if (!children || children.length === 0) return menuData;
-
-  const groups = {};
-  const seen = new Set();
-  children.forEach((child) => {
-    // Skip duplicate admin entries (same URL and title) so a link shows once.
-    const dupKey = normaliseUrl(child.url) + '|' + String(child.title).trim().toLowerCase();
-    if (seen.has(dupKey)) return;
-    seen.add(dupKey);
-    const hit = builtInIndex.get(normaliseUrl(child.url));
-    const category = hit ? hit.category : 'More Accountants';
-    if (!groups[category]) {
-      const base = menuData[category];
-      groups[category] = {
-        to: base?.to ?? child.url,
-        icon: base?.icon ?? <Briefcase size={18} />,
-        sections: [{ title: category, items: [] }],
-      };
-    }
-    groups[category].sections[0].items.push({
-      label: child.title,
-      to: child.url,
-      icon: hit?.item.icon ?? <Briefcase size={16} />,
-      color: hit?.item.color ?? 'bg-slate-100 text-slate-600',
-    });
-  });
-
-  // Built-in category order first, unknown categories last.
-  const ordered = {};
-  Object.keys(menuData).forEach((k) => { if (groups[k]) ordered[k] = groups[k]; });
-  Object.keys(groups).forEach((k) => { if (!ordered[k]) ordered[k] = groups[k]; });
-  return ordered;
-}
-
-const IndustriesMegaMenu = ({ items = [] }) => {
-  const groups = buildIndustryGroups(items);
-  const keys = Object.keys(groups);
-  const [activeCategory, setActiveCategory] = useState('Technology Accountants');
-  const current = groups[activeCategory] ? activeCategory : keys[0];
-  const active = groups[current];
-
-  return (
-    <div className="absolute top-full left-1/2 -translate-x-1/2 w-[930px] max-w-[calc(100vw-2rem)] z-50">
-      <div className="w-full menu-enter bg-white border border-slate-100 rounded-2xl shadow-2xl shadow-slate-300/40 flex overflow-hidden">
-      {/* Sidebar */}
-      <div className="w-[32%] shrink-0 bg-slate-50/70 border-r border-slate-100 flex flex-col">
-        <div className="p-5 pb-3">
-          <p className="m-0 text-[11px] font-bold uppercase tracking-widest text-slate-400">Who We Assist</p>
-        </div>
-        <div className="px-3 pb-4 flex flex-col gap-1">
-          {keys.map((category) => (
-            <Link
-              key={category}
-              href={groups[category].to}
-              onMouseEnter={() => setActiveCategory(category)}
-              className={`relative w-full flex items-center gap-3 px-3 py-2 text-sm font-medium transition-all duration-200 ease-in-out rounded-lg border-0 no-underline ${
-                activeCategory === category
-                  ? 'bg-white text-orange-600 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.12)]'
-                  : 'text-slate-500 hover:bg-white/70 hover:text-slate-900'
-              }`}
-            >
-              {activeCategory === category && (
-                <div className="absolute left-0 top-2 bottom-2 w-[3px] bg-orange-500 rounded-r-full" />
-              )}
-              {React.cloneElement(groups[category].icon, {
-                className: `shrink-0 ${activeCategory === category ? 'text-orange-600' : 'text-slate-400'}`
-              })}
-              <span className="min-w-0 leading-snug">{category}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-              {React.cloneElement(active.icon, { size: 18 })}
-            </span>
-            <span className="text-base font-bold text-slate-800">{current}</span>
-          </div>
-          <Link
-            href="/industries"
-            className="text-xs font-semibold text-orange-600 hover:text-[#243d45] no-underline transition-colors"
-          >
-            View all →
-          </Link>
-        </div>
-
-        <div className="p-5 grid grid-cols-2 gap-x-4 gap-y-1">
-          {active.sections.map((section, index) => (
-            <React.Fragment key={index}>
-              {section.items.map((item, itemIndex) => (
-                <Link
-                  key={`${item.to}-${itemIndex}`}
-                  href={item.to}
-                  className="group flex items-center gap-3 p-2.5 rounded-lg hover:bg-slate-50 no-underline transition-all duration-200 ease-in-out"
-                >
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${item.color} transition-transform duration-200 group-hover:scale-110`}>
-                    {item.icon}
-                  </span>
-                  <span className="text-[13px] font-semibold text-slate-700 group-hover:text-slate-900 transition-colors duration-200 min-w-0 leading-snug">
-                    {item.label}
-                  </span>
-                </Link>
-              ))}
-            </React.Fragment>
-          ))}
-        </div>
-      </div>
-      </div>
-    </div>
-  );
+const IndustriesMegaMenu = ({ items = [], label = 'Who We Assist' }) => {
+  const groups = useMemo(() => buildMenuGroups(items, menuData, label), [items, label]);
+  return <MegaMenuPanel label={label} groups={groups} />;
 };
 
 export { menuData as industriesMenuData };

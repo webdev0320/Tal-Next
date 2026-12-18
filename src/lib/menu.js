@@ -35,6 +35,7 @@ export function normaliseItems(items) {
       url: item.url || '/',
       target: item.target || '_self',
       type: item.type || 'custom',
+      icon: item.icon || null,
       children: normaliseItems(item.children),
     }));
 }

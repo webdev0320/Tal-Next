@@ -55,15 +55,26 @@ const CategoryGroup = ({ name, data, onNavigate }) => {
 
       {open && (
         <div className="fade-in pb-1">
-          {items.map((item) => (
-            <Link
-              key={item.label}
-              href={item.to}
-              onClick={onNavigate}
-              className="block py-1.5 pl-9 text-sm text-slate-500 no-underline hover:text-[#d2601a]"
-            >
-              {item.label}
-            </Link>
+          {items.map((item, i) => (
+            <div key={`${item.to}-${i}`}>
+              <Link
+                href={item.to}
+                onClick={onNavigate}
+                className="block py-1.5 pl-9 text-sm text-slate-500 no-underline hover:text-[#d2601a]"
+              >
+                {item.label}
+              </Link>
+              {item.sub && item.sub.map((sub, j) => (
+                <Link
+                  key={`${sub.to}-${j}`}
+                  href={sub.to}
+                  onClick={onNavigate}
+                  className="block py-1 pl-14 text-[13px] text-slate-400 no-underline hover:text-[#d2601a]"
+                >
+                  {sub.label}
+                </Link>
+              ))}
+            </div>
           ))}
         </div>
       )}
@@ -85,6 +96,25 @@ const isServices = (item) => /service/i.test(item.title || '');
 const isIndustries = (item) => /assist|industr/i.test(item.title || '');
 const isPackages = (item) => /package/i.test(item.title || '');
 const isContact = (item) => /contact/i.test(item.title || '');
+
+const MobileNested = ({ items, depth = 0, onNavigate }) => (
+  <div className={depth ? 'ml-2 pl-4 border-l border-slate-100' : ''}>
+    {items.map((c, i) => (
+      <div key={`${c.url}-${i}`}>
+        <Link
+          href={c.url}
+          onClick={onNavigate}
+          className={`block py-2 pl-3 no-underline hover:text-[#d2601a] ${depth ? 'text-[13px] text-slate-400' : 'text-sm text-slate-500'}`}
+        >
+          {c.title}
+        </Link>
+        {c.children && c.children.length > 0 && (
+          <MobileNested items={c.children} depth={depth + 1} onNavigate={onNavigate} />
+        )}
+      </div>
+    ))}
+  </div>
+);
 
 const MobileMenu = ({ menuItems = defaultMenu, services, industries, packages, onNavigate }) => {
   return (
@@ -108,22 +138,15 @@ const MobileMenu = ({ menuItems = defaultMenu, services, industries, packages, o
             </SectionItem>
           );
         }
-        if (isPackages(item)) {
+        const kids = item.children && item.children.length > 0
+          ? item.children
+          : isPackages(item)
+            ? packages.map((pkg) => ({ id: pkg.href, title: pkg.label, url: pkg.href, children: [] }))
+            : [];
+        if (!isContact(item) && kids.length > 0) {
           return (
             <SectionItem key={item.id} title={item.title} to={item.url}>
-              {(item.children && item.children.length > 0
-                ? item.children.map((c) => ({ href: c.url, label: c.title }))
-                : packages
-              ).map((pkg) => (
-                <Link
-                  key={pkg.href}
-                  href={pkg.href}
-                  onClick={onNavigate}
-                  className="block py-2 pl-3 text-sm text-slate-500 no-underline hover:text-[#d2601a]"
-                >
-                  {pkg.label}
-                </Link>
-              ))}
+              <MobileNested items={kids} onNavigate={onNavigate} />
             </SectionItem>
           );
         }

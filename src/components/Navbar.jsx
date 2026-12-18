@@ -1,10 +1,12 @@
 "use client";
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Menu, X, ChevronDown } from 'lucide-react';
 import MegaMenu, { servicesMenuData } from './MegaMenu';
 import IndustriesMegaMenu, { industriesMenuData } from './IndustriesMegaMenu';
 import MobileMenu from './MobileMenu';
+import MenuDropdown from './MenuDropdown';
+import { buildMenuGroups } from '../lib/menuGroups';
 import { fallbackMenu as defaultMenu } from '../lib/menu';
 import useLiveMenu from '../lib/useLiveMenu';
 
@@ -16,12 +18,6 @@ const packageLinks = [
   { href: '/packages/spvs-ltd-pricing', label: 'SPVs & Property LTDs' },
   { href: '/packages/charities-pricing', label: 'Charities & Non-Profits' },
 ];
-
-/** Packages dropdown: children set on the admin Menu Manager, else the built-in list. */
-const packageLinksFor = (item) =>
-  item.children && item.children.length > 0
-    ? item.children.map((c) => ({ href: c.url, label: c.title }))
-    : packageLinks;
 
 const isServices = (item) => /service/i.test(item.title || '');
 const isIndustries = (item) => /assist|industr/i.test(item.title || '');
@@ -42,6 +38,16 @@ const Navbar = ({ menuItems: initialMenuItems = defaultMenu }) => {
   };
 
   const contactItem = menuItems.find(isContact);
+  const servicesItem = menuItems.find(isServices);
+  const industriesItem = menuItems.find(isIndustries);
+  const servicesGroups = useMemo(
+    () => buildMenuGroups(servicesItem?.children, servicesMenuData, servicesItem?.title),
+    [servicesItem]
+  );
+  const industriesGroups = useMemo(
+    () => buildMenuGroups(industriesItem?.children, industriesMenuData, industriesItem?.title),
+    [industriesItem]
+  );
 
   return (
     <nav className="bg-white sticky top-0 z-50 border-b border-slate-200">
@@ -64,7 +70,7 @@ const Navbar = ({ menuItems: initialMenuItems = defaultMenu }) => {
                     <button className={`nav-link flex items-center gap-1 px-4 py-2 text-slate-600 font-medium bg-transparent border-0 appearance-none cursor-pointer focus:outline-none hover:text-[#d2601a] transition-colors ${showMegaMenu ? 'text-[#d2601a]' : ''}`}>
                       {item.title} <ChevronDown size={14} className={`transition-transform duration-300 ${showMegaMenu ? 'rotate-180' : ''}`} />
                     </button>
-                    {showMegaMenu && <MegaMenu />}
+                    {showMegaMenu && <MegaMenu items={item.children || []} label={item.title} />}
                   </li>
                 );
               }
@@ -79,33 +85,20 @@ const Navbar = ({ menuItems: initialMenuItems = defaultMenu }) => {
                     <button className={`nav-link flex items-center gap-1 px-4 py-2 text-slate-600 font-medium bg-transparent border-0 appearance-none cursor-pointer focus:outline-none hover:text-[#d2601a] transition-colors ${showIndustriesMegaMenu ? 'text-[#d2601a]' : ''}`}>
                       {item.title} <ChevronDown size={14} className={`transition-transform duration-300 ${showIndustriesMegaMenu ? 'rotate-180' : ''}`} />
                     </button>
-                    {showIndustriesMegaMenu && <IndustriesMegaMenu items={item.children || []} />}
-                  </li>
-                );
-              }
-              if (isPackages(item)) {
-                return (
-                  <li key={item.id} className="relative group">
-                    <button className="nav-link flex items-center gap-1 px-4 py-2 text-slate-600 font-medium bg-transparent border-0 appearance-none cursor-pointer focus:outline-none hover:text-[#d2601a] transition-colors">
-                      {item.title} <ChevronDown size={14} />
-                    </button>
-                    <ul className="absolute left-0 top-full hidden group-hover:block bg-white border border-slate-100 rounded-xl shadow-xl p-2 w-64 z-50 list-none m-0">
-                      {packageLinksFor(item).map((pkg) => (
-                        <li key={pkg.href}>
-                          <Link
-                            href={pkg.href}
-                            className="block px-4 py-2 rounded-lg text-sm text-slate-600 no-underline hover:bg-orange-50 hover:text-[#d2601a] transition-colors"
-                          >
-                            {pkg.label}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+                    {showIndustriesMegaMenu && <IndustriesMegaMenu items={item.children || []} label={item.title} />}
                   </li>
                 );
               }
               if (isContact(item)) {
                 return null;
+              }
+              const dropdownItems = item.children && item.children.length > 0
+                ? item.children
+                : isPackages(item)
+                  ? packageLinks.map((pkg) => ({ id: pkg.href, title: pkg.label, url: pkg.href, children: [] }))
+                  : [];
+              if (dropdownItems.length > 0) {
+                return <MenuDropdown key={item.id} title={item.title} items={dropdownItems} />;
               }
               return (
                 <li key={item.id}>
@@ -139,8 +132,8 @@ const Navbar = ({ menuItems: initialMenuItems = defaultMenu }) => {
         {isMobileMenuOpen && (
           <MobileMenu
             menuItems={menuItems}
-            services={servicesMenuData}
-            industries={industriesMenuData}
+            services={servicesGroups}
+            industries={industriesGroups}
             packages={packageLinks}
             onNavigate={closeAll}
           />
