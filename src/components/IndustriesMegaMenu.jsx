@@ -206,9 +206,68 @@ const menuData = {
   },
 };
 
-const IndustriesMegaMenu = () => {
+const normaliseUrl = (url) =>
+  String(url || '')
+    .replace(/^https?:\/\/[^/]+/i, '')
+    .replace(/[?#].*$/, '')
+    .replace(/\/+$/, '')
+    .toLowerCase();
+
+/** Built-in items by URL, so admin entries keep their icon, description and category. */
+const builtInIndex = (() => {
+  const index = new Map();
+  Object.entries(menuData).forEach(([category, cat]) => {
+    cat.sections.forEach((section) =>
+      section.items.forEach((item) => {
+        const key = normaliseUrl(item.to);
+        if (!index.has(key)) index.set(key, { category, item });
+      })
+    );
+  });
+  return index;
+})();
+
+/**
+ * Groups the admin "Who We Assist" children into the mega-menu categories.
+ * Admin titles and URLs are used as saved. Unknown URLs go under "More Accountants".
+ * With no children, the built-in menu is returned unchanged.
+ */
+export function buildIndustryGroups(children) {
+  if (!children || children.length === 0) return menuData;
+
+  const groups = {};
+  children.forEach((child) => {
+    const hit = builtInIndex.get(normaliseUrl(child.url));
+    const category = hit ? hit.category : 'More Accountants';
+    if (!groups[category]) {
+      const base = menuData[category];
+      groups[category] = {
+        to: base?.to ?? child.url,
+        icon: base?.icon ?? <Briefcase size={18} />,
+        sections: [{ title: category, items: [] }],
+      };
+    }
+    groups[category].sections[0].items.push({
+      label: child.title,
+      to: child.url,
+      icon: hit?.item.icon ?? <Briefcase size={16} />,
+      color: hit?.item.color ?? 'bg-slate-100 text-slate-600',
+    });
+  });
+
+  // Built-in category order first, unknown categories last.
+  const ordered = {};
+  Object.keys(menuData).forEach((k) => { if (groups[k]) ordered[k] = groups[k]; });
+  Object.keys(groups).forEach((k) => { if (!ordered[k]) ordered[k] = groups[k]; });
+  return ordered;
+}
+
+const IndustriesMegaMenu = ({ items = [] }) => {
+  const groups = buildIndustryGroups(items);
+  const keys = Object.keys(groups);
   const [activeCategory, setActiveCategory] = useState('Technology Accountants');
-  const active = menuData[activeCategory];
+  const current = groups[activeCategory] ? activeCategory : keys[0];
+  const active = groups[current];
 
   return (
     <div className="absolute top-full left-1/2 -translate-x-1/2 w-[930px] max-w-[calc(100vw-2rem)] z-50">
@@ -219,10 +278,10 @@ const IndustriesMegaMenu = () => {
           <p className="m-0 text-[11px] font-bold uppercase tracking-widest text-slate-400">Who We Assist</p>
         </div>
         <div className="px-3 pb-4 flex flex-col gap-1">
-          {Object.keys(menuData).map((category) => (
+          {keys.map((category) => (
             <Link
               key={category}
-              href={menuData[category].to}
+              href={groups[category].to}
               onMouseEnter={() => setActiveCategory(category)}
               className={`relative w-full flex items-center gap-3 px-3 py-2 text-sm font-medium transition-all duration-200 ease-in-out rounded-lg border-0 no-underline ${
                 activeCategory === category
@@ -233,7 +292,7 @@ const IndustriesMegaMenu = () => {
               {activeCategory === category && (
                 <div className="absolute left-0 top-2 bottom-2 w-[3px] bg-orange-500 rounded-r-full" />
               )}
-              {React.cloneElement(menuData[category].icon, {
+              {React.cloneElement(groups[category].icon, {
                 className: `shrink-0 ${activeCategory === category ? 'text-orange-600' : 'text-slate-400'}`
               })}
               <span className="min-w-0 leading-snug">{category}</span>
@@ -249,7 +308,7 @@ const IndustriesMegaMenu = () => {
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
               {React.cloneElement(active.icon, { size: 18 })}
             </span>
-            <span className="text-base font-bold text-slate-800">{activeCategory}</span>
+            <span className="text-base font-bold text-slate-800">{current}</span>
           </div>
           <Link
             href="/industries"

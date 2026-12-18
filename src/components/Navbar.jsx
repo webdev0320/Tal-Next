@@ -79,7 +79,7 @@ const Navbar = ({ menuItems: initialMenuItems = defaultMenu }) => {
                     <button className={`nav-link flex items-center gap-1 px-4 py-2 text-slate-600 font-medium bg-transparent border-0 appearance-none cursor-pointer focus:outline-none hover:text-[#d2601a] transition-colors ${showIndustriesMegaMenu ? 'text-[#d2601a]' : ''}`}>
                       {item.title} <ChevronDown size={14} className={`transition-transform duration-300 ${showIndustriesMegaMenu ? 'rotate-180' : ''}`} />
                     </button>
-                    {showIndustriesMegaMenu && <IndustriesMegaMenu />}
+                    {showIndustriesMegaMenu && <IndustriesMegaMenu items={item.children || []} />}
                   </li>
                 );
               }
