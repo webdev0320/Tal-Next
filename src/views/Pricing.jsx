@@ -131,6 +131,7 @@ const Pricing = () => {
                 <div className={`card h-100 border-0 shadow-sm rounded-4 p-4 position-relative ${pkg.isPopular ? 'border-top-brand' : ''}`} style={pkg.isPopular ? { borderTop: '4px solid var(--brand-orange)' } : {}}>
                   {pkg.isPopular && (
                     <div className="position-absolute top-0 end-0 bg-brand text-white px-3 py-1 rounded-bl-3 rounded-tr-3 fw-bold small shadow-sm" style={{ background: '#d2601a', borderBottomLeftRadius: '10px', borderTopRightRadius: '10px' }}>
+                      <span className="bg-white text-brand px-2 py-1 rounded text-xs fw-bold">From £45/month</span>
                       Popular
                     </div>
                   )}
